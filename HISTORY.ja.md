@@ -1,6 +1,6 @@
 # 小さなMNIST分類器の実験まとめ
 
-> これまでの実験記録です。最良の結果の説明は [README.md](README.md)（英語）にあります。20節の96.11%は探索時の値、21節の96.13%は公開コードで測り直した値です。違いはテスト1万枚のうち2枚だけです。
+> これまでの実験記録です。最良の結果の説明は [README.ja.md](README.ja.md) にあります。20節の96.11%は探索時の値、21節の96.13%は公開コードで測り直した値です。違いはテスト1万枚のうち2枚だけです。
 
 2026年12月31日時点。正解率は、特に書かない限りMNISTのテスト1万枚での値です。「別の5万枚」は、QMNISTのうちMNISTのテストに含まれない画像です。
 
@@ -334,6 +334,21 @@
 
 - 104ビットのStrokeSum v2（95.04%）は、投稿者が取り下げている。
 - 出典：[Ring46](https://github.com/paperpaper886/mnist-byte-golf-bench/issues/26)、[Jelly 78バイト](https://github.com/paperpaper886/mnist-byte-golf-bench/issues/6)、[morshalevz](https://github.com/morshalevz/mnist-golf)、[StrokeSum](https://github.com/paperpaper886/mnist-byte-golf-bench/issues/27)、[Scribble](https://github.com/Karaoki15/scribble)、[KantoYamamoto](https://github.com/KantoYamamoto/mnist-lab)、[取り下げ](https://github.com/paperpaper886/mnist-byte-golf-bench/issues/28)
+
+## 22. 採点していない画像での確認
+
+公開した240ビット版を固定し、種探しにも特徴選びにも使っていない学習用画像3万枚で、1回だけ測った。
+
+| 測った画像 | 正解数 | 正解率 | 作り方を選ぶときに点を見たか |
+|---|---|---|---|
+| 未採点の3万枚 | 28,632 / 30,000 | 95.44% | 見ていない |
+| 別の5万枚 | 47,733 / 50,000 | 95.47% | 見た |
+| テスト | 9,613 / 10,000 | 96.13% | 見た |
+
+- 95.44%の偶然のばらつきは、95%信頼区間で95.20〜95.67%。
+- 3万枚は、学習用6万枚を `np.random.default_rng(0).permutation(60000)` で並べ替えた20,000〜49,999番目。
+- 弱点：種探しに使った画像と同じ人の字が混ざっている可能性がある。標準の広がり（5.54と3.50）は、この3万枚も含む学習用画像全体の中央値。
+- この3万枚も、点を見て改良に使えば「未採点」ではなくなる。
 
 ## 次の目標
 
