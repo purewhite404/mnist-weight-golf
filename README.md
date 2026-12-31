@@ -42,11 +42,11 @@ python evaluate.py t10k-images-idx3-ubyte.gz t10k-labels-idx1-ubyte.gz
 
 | Source | What was taken from it |
 |---|---|
-| Miles Cranmer's 154-byte classifier, the starting point | Gradient and Fourier features with a linear classifier; generating weights from short codes by integer overflow |
-| The Jelly entries [mnist-jelly-golf](https://github.com/bookworm1000-cyber/mnist-jelly-golf) and [mnist-golf](https://github.com/morshalevz/mnist-golf), which the first one follows | Blurring, compressing pixel values, and squaring the complex gradient |
-| [mnist-78](https://github.com/AngadBasandrai/mnist-78) | Its 302 weight bits were the target to beat |
+| [Miles Cranmer's 154-byte classifier](https://x.com/MilesCranmer/status/2137236204248764563), the starting point | Low-frequency Fourier features of image gradients, with a linear classifier; generating weights from short codes by integer overflow |
+| The Jelly entries [mnist-jelly-golf](https://github.com/bookworm1000-cyber/mnist-jelly-golf) and [mnist-golf](https://github.com/morshalevz/mnist-golf), which the first one follows | Blurring, compressing pixel values, squaring the complex gradient, and using a fixed set of low frequencies |
+| [Ring46](https://github.com/paperpaper886/mnist-byte-golf-bench/issues/26) | The current mark to beat: 260 bits, the smallest published learned-weight entry found. The first target was the 302 bits of [mnist-78](https://github.com/AngadBasandrai/mnist-78) |
 
-Slant removal is a common MNIST preprocessing step. The main choices made here were the 10-bit seeds, the fixed set of low frequencies, and the height and width adjustment.
+Slant removal is a common MNIST preprocessing step. The main choices made here were one 10-bit seed per feature, which 24 low-frequency values to keep, and the height and width adjustment.
 
 ## Other entries
 

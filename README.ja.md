@@ -42,11 +42,11 @@ python evaluate.py t10k-images-idx3-ubyte.gz t10k-labels-idx1-ubyte.gz
 
 | 参考にした先 | 取り入れたこと |
 |---|---|
-| Miles Cranmerさんの154バイト版（出発点） | 微分とフーリエ変換の特徴を足し合わせて分類すること。短い符号から、整数の桁あふれで重みを作ること |
-| Jelly版の [mnist-jelly-golf](https://github.com/bookworm1000-cyber/mnist-jelly-golf) と、その元になった [mnist-golf](https://github.com/morshalevz/mnist-golf) | ぼかし、画素の値の圧縮、複素数にした微分の2乗 |
-| [mnist-78](https://github.com/AngadBasandrai/mnist-78) | 重み302ビットという記録を、超える目標にした |
+| [Miles Cranmerさんの154バイト版](https://x.com/MilesCranmer/status/2137236204248764563)（出発点） | 画像の微分をフーリエ変換し、低い周波数の値を足し合わせて分類すること。短い符号から、整数の桁あふれで重みを作ること |
+| Jelly版の [mnist-jelly-golf](https://github.com/bookworm1000-cyber/mnist-jelly-golf) と、その元になった [mnist-golf](https://github.com/morshalevz/mnist-golf) | ぼかし、画素の値の圧縮、複素数にした微分の2乗、使う低い周波数を固定すること |
+| [Ring46](https://github.com/paperpaper886/mnist-byte-golf-bench/issues/26) | 今の比較相手。重みを学習する方式で見つかった公開記録の最小で、260ビット。最初の目標は [mnist-78](https://github.com/AngadBasandrai/mnist-78) の302ビットだった |
 
-傾き直しは、MNISTでよく使われる前処理です。ここで主に工夫したのは、10ビットの種、使う低い周波数を固定したこと、縦横の大きさの調整です。
+傾き直しは、MNISTでよく使われる前処理です。ここで主に工夫したのは、特徴1個につき10ビットの種を使うこと、低い周波数のうちどの24個を残すか、縦横の大きさの調整です。
 
 ## ほかの記録
 
