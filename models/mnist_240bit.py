@@ -38,9 +38,13 @@ def blur(X):
         X = ((P[:-2] + 2 * P[1:-1] + P[2:]) / 4).T
     return X
 
-def classify(X):
-    X = np.maximum(blur(normalize(np.asarray(X, float))), 0) ** 0.7
+def features(X):
+    """画像1枚から24個の特徴を取り出す"""
+    X = blur(normalize(np.asarray(X, float))) ** 0.7
     gy, gx = np.gradient(X)
     z = (gx + 1j * gy) ** 2                      # 角度を2倍にする
     waves = np.stack([np.fft.irfftn(z.real), np.fft.irfftn(z.imag)], -1)
-    return int(np.argmax(waves[:3, :4].ravel() @ W))
+    return waves[:3, :4].ravel()
+
+def classify(X):
+    return int(np.argmax(features(X) @ W))

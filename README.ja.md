@@ -27,7 +27,7 @@
 4. **大まかな模様だけ残す：** フーリエ変換し、低い周波数の値を24個だけ使う。
 5. **分類する：** 種から重みを作り、点数が一番高い数字を答える。
 
-分類器の全体は [`models/mnist_240bit.py`](models/mnist_240bit.py) にあります。種は、MNISTの学習用画像を使った焼きなまし法で探しました。
+分類器の全体は [`models/mnist_240bit.py`](models/mnist_240bit.py) にあります。同じ分類器を573バイトに縮めた版が [`models/mnist_240bit_golf.py`](models/mnist_240bit_golf.py) です。
 
 ## 動かし方
 
@@ -37,6 +37,14 @@
 pip install numpy scipy
 python evaluate.py t10k-images-idx3-ubyte.gz t10k-labels-idx1-ubyte.gz
 ```
+
+新しい種を探すには、学習用のファイルを使います。Cコンパイラが必要で、3分ほどかかります。
+
+```bash
+python search/search_seeds.py train-images-idx3-ubyte.gz train-labels-idx1-ubyte.gz
+```
+
+学習用画像15,000枚で焼きなまし法を使って探し、別の10,000枚で検証します。結果は毎回少し変わります。
 
 ## 参考にしたもの
 
@@ -64,6 +72,6 @@ python evaluate.py t10k-images-idx3-ubyte.gz t10k-labels-idx1-ubyte.gz
 
 ## そのほか
 
-うまくいかなかったものも含む全記録は [`HISTORY.ja.md`](HISTORY.ja.md) にあります。`models/` には以前の版、`search/` には参考用の探索コードも入っています。
+うまくいかなかったものも含む全記録は [`HISTORY.ja.md`](HISTORY.ja.md) にあります。`models/` には以前の版も入っています。
 
 Claudeと一緒に開発しました。ライセンスは [MIT](LICENSE) です。

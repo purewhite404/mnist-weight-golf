@@ -27,7 +27,7 @@ Only the seeds are counted. The code and hand-chosen settings are not, so this i
 4. **Keep coarse patterns:** take a Fourier transform and keep 24 low-frequency values.
 5. **Classify:** generate the weights from the seeds and pick the digit with the highest score.
 
-The whole classifier is in [`models/mnist_240bit.py`](models/mnist_240bit.py). The seeds were found by simulated annealing on MNIST training images.
+The whole classifier is in [`models/mnist_240bit.py`](models/mnist_240bit.py). [`models/mnist_240bit_golf.py`](models/mnist_240bit_golf.py) is a 573-byte version of the same classifier.
 
 ## Run it
 
@@ -37,6 +37,14 @@ Download `t10k-images-idx3-ubyte.gz` and `t10k-labels-idx1-ubyte.gz`, then:
 pip install numpy scipy
 python evaluate.py t10k-images-idx3-ubyte.gz t10k-labels-idx1-ubyte.gz
 ```
+
+To search for new seeds, use the training files. This needs a C compiler and takes about three minutes:
+
+```bash
+python search/search_seeds.py train-images-idx3-ubyte.gz train-labels-idx1-ubyte.gz
+```
+
+The search uses simulated annealing on 15,000 training images and validates on another 10,000. Results vary from run to run.
 
 ## What this builds on
 
@@ -64,6 +72,6 @@ The pen-stroke method needs fewer learned bits. More entries are on the [MNIST b
 
 ## More
 
-[`HISTORY.ja.md`](HISTORY.ja.md) is the full experiment log in Japanese, including what did not work. `models/` also has the earlier versions, and `search/` has the search scripts for reference.
+[`HISTORY.ja.md`](HISTORY.ja.md) is the full experiment log in Japanese, including what did not work. `models/` also has the earlier versions.
 
 Developed with Claude. Released under the [MIT License](LICENSE).
