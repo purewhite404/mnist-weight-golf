@@ -1,3 +1,15 @@
+# mnist-weight-golf
+
+MNIST digit classifier with only **240 bits of learned weights** (96.11% on the MNIST test set, 95.47% on 50,000 extra QMNIST images).
+
+学習で決める重みのビット数をできるだけ小さくして、MNISTのテスト正解率95%以上を保つ実験です。**240ビットは重みだけの大きさで、コードや、人が決めた前処理・設定は含みません。** プログラム全体のバイト数を競う記録とは、数え方が違います。
+
+- `models/`：単独で動くコード（最良は `tane24_240bit.py`）
+- `search/`：重みの探索などに使ったコード（途中のデータは含まないため、そのままでは動かないものがあります）
+- `figures/`：図
+
+---
+
 # 小さなMNIST分類器の実験まとめ
 
 2026年12月31日時点。正解率は、特に書かない限りMNISTのテスト1万枚での値です。「別の5万枚」は、QMNISTのうちMNISTのテストに含まれない画像です。
