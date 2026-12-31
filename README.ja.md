@@ -9,7 +9,7 @@
 | MNISTのテスト（ほかの記録との比較用） | **96.13%** |
 | 開発中に一度も採点しなかった3万枚 | **95.44%** |
 
-新しい画像での実力に近いのは、2つ目の数字です。特徴を選ぶときにテストの点も見ていたので、1つ目は少し高めかもしれません。3万枚はMNISTの学習用画像の一部です。種探しにも特徴選びにも使わず、分類器を固定したあとに1回だけ採点しました。
+新しい画像での実力に近いのは、2つ目の数字です。特徴を選ぶときにテストの点も見ていたので、1つ目は少し高めかもしれません。3万枚はMNISTの学習用画像の一部です。種を探すときにも選ぶときにも使わず、分類器を固定したあとに1回だけ採点しました。ただし、特徴を比べた初期の実験の学習と、大きさの標準値2つを決めるのには使っているので、まったく未使用の画像ではありません。
 
 ## 240ビットの中身
 
@@ -27,7 +27,7 @@
 4. **大まかな模様だけ残す：** フーリエ変換し、低い周波数の値を24個だけ使う。
 5. **分類する：** 種から重みを作り、点数が一番高い数字を答える。
 
-分類器の全体は [`models/mnist_240bit.py`](models/mnist_240bit.py) にあります。同じ分類器を573バイトに縮めた版が [`models/mnist_240bit_golf.py`](models/mnist_240bit_golf.py) です。
+分類器の全体は [`models/mnist_240bit.py`](models/mnist_240bit.py) にあります。同じ分類器をNumPyだけで530バイトに縮めた版が [`models/mnist_240bit_golf.py`](models/mnist_240bit_golf.py) です。画像を `X` から読み、答えを `p` に入れます。
 
 ## 動かし方
 
@@ -52,9 +52,8 @@ python search/search_seeds.py train-images-idx3-ubyte.gz train-labels-idx1-ubyte
 |---|---|
 | [Miles Cranmerさんの154バイト版](https://x.com/MilesCranmer/status/2137236204248764563)（出発点） | 画像の微分をフーリエ変換し、低い周波数の値を足し合わせて分類すること。短い符号から、整数の桁あふれで重みを作ること |
 | Jelly版の [mnist-jelly-golf](https://github.com/bookworm1000-cyber/mnist-jelly-golf) と、その元になった [mnist-golf](https://github.com/morshalevz/mnist-golf) | ぼかし、画素の値の圧縮、複素数にした微分の2乗、使う低い周波数を固定すること |
-| [Ring46](https://github.com/paperpaper886/mnist-byte-golf-bench/issues/26) | 今の比較相手。重みを学習する方式で見つかった公開記録の最小で、260ビット。最初の目標は [mnist-78](https://github.com/AngadBasandrai/mnist-78) の302ビットだった |
 
-傾き直しは、MNISTでよく使われる前処理です。ここで主に工夫したのは、特徴1個につき10ビットの種を使うこと、低い周波数のうちどの24個を残すか、縦横の大きさの調整です。
+最初の目標は、[mnist-78](https://github.com/AngadBasandrai/mnist-78) の302ビットでした。傾き直しは、MNISTでよく使われる前処理です。ここで主に工夫したのは、特徴1個につき10ビットの種を使うこと、低い周波数のうちどの24個を残すか、縦横の大きさの調整です。
 
 ## ほかの記録
 

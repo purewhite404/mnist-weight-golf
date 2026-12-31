@@ -9,7 +9,7 @@ An MNIST digit classifier with only **240 bits of learned weights**.
 | MNIST test set, for comparison with other entries | **96.13%** |
 | 30,000 images never scored during development | **95.44%** |
 
-The second number is the better guide to accuracy on new images. Test scores were checked while choosing the features, so the first may be slightly optimistic. The 30,000 images come from the MNIST training set. They were not used to search for the seeds or choose the features, and were scored once, after the classifier was fixed.
+The second number is the better guide to accuracy on new images. Test scores were checked while choosing the features, so the first may be slightly optimistic. The 30,000 images come from the MNIST training set. They were not used to search for or select the seeds, and were scored once, after the classifier was fixed. They were used as training data in some early feature experiments and in setting two size constants, so they are not completely untouched.
 
 ## What the 240 bits are
 
@@ -27,7 +27,7 @@ Only the seeds are counted. The code and hand-chosen settings are not, so this i
 4. **Keep coarse patterns:** take a Fourier transform and keep 24 low-frequency values.
 5. **Classify:** generate the weights from the seeds and pick the digit with the highest score.
 
-The whole classifier is in [`models/mnist_240bit.py`](models/mnist_240bit.py). [`models/mnist_240bit_golf.py`](models/mnist_240bit_golf.py) is a 573-byte version of the same classifier.
+The whole classifier is in [`models/mnist_240bit.py`](models/mnist_240bit.py). [`models/mnist_240bit_golf.py`](models/mnist_240bit_golf.py) is a 530-byte version that needs only NumPy. It reads the image from `X` and leaves the digit in `p`.
 
 ## Run it
 
@@ -52,9 +52,8 @@ The search uses simulated annealing on 15,000 training images and validates on a
 |---|---|
 | [Miles Cranmer's 154-byte classifier](https://x.com/MilesCranmer/status/2137236204248764563), the starting point | Low-frequency Fourier features of image gradients, with a linear classifier; generating weights from short codes by integer overflow |
 | The Jelly entries [mnist-jelly-golf](https://github.com/bookworm1000-cyber/mnist-jelly-golf) and [mnist-golf](https://github.com/morshalevz/mnist-golf), which the first one follows | Blurring, compressing pixel values, squaring the complex gradient, and using a fixed set of low frequencies |
-| [Ring46](https://github.com/paperpaper886/mnist-byte-golf-bench/issues/26) | The current mark to beat: 260 bits, the smallest published learned-weight entry found. The first target was the 302 bits of [mnist-78](https://github.com/AngadBasandrai/mnist-78) |
 
-Slant removal is a common MNIST preprocessing step. The main choices made here were one 10-bit seed per feature, which 24 low-frequency values to keep, and the height and width adjustment.
+The first target was the 302 bits of [mnist-78](https://github.com/AngadBasandrai/mnist-78). Slant removal is a common MNIST preprocessing step. The main choices made here were one 10-bit seed per feature, which 24 low-frequency values to keep, and the height and width adjustment.
 
 ## Other entries
 
