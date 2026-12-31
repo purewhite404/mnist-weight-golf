@@ -22,4 +22,4 @@ for x,D,t in((ax[0],A,"今までの特徴"),(ax[1],B,"2乗の特徴（ぼかし�
     x.set(xlim=(14,60),ylim=(5,21.5));x.set_title(t,fontsize=15,loc="left");x.set_ylabel("特徴1個分のビット数",fontsize=13);x.set_xlabel("個数（文字数・種の数）",fontsize=13);x.spines[["top","right"]].set_visible(False);x.grid(color="#eee",zorder=0);x.tick_params(labelsize=11)
     print(t,len(D),sorted((k[0],k[1],D[k]["test"]) for k in D))
 H=[plt.Line2D([],[],marker="o",ls="",ms=10,mfc=q[2],mec="#444",label=q[3]) for q in bins]+[plt.Line2D([],[],marker="s",ls="",ms=9,mfc="white",mec="#444",label="四角：1ビット・3値・2ビット"),plt.Line2D([],[],ls="--",color="#993C1D",label="合計373ビット（元のコード）"),plt.Line2D([],[],ls="--",color="#534AB7",label="合計302ビット（公開記録）")]
-fig.legend(handles=H,loc="lower center",ncol=2,fontsize=11.5,frameon=False);fig.tight_layout(rect=(0,.115,1,1),h_pad=2.5);fig.savefig("tansaku-map.png")
+fig.legend(handles=H,loc="lower center",ncol=2,fontsize=11.5,frameon=False);fig.tight_layout(rect=(0,.115,1,1),h_pad=2.5);fig.savefig("search-map.png")

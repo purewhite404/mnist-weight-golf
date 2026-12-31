@@ -27,7 +27,7 @@ Only the seeds are counted. The code and hand-chosen settings are not, so this i
 4. **Keep coarse patterns:** take a Fourier transform and keep 24 low-frequency values.
 5. **Classify:** generate the weights from the seeds and pick the digit with the highest score.
 
-The whole classifier is in [`models/tane24_240bit.py`](models/tane24_240bit.py). The seeds were found by simulated annealing on MNIST training images.
+The whole classifier is in [`models/mnist_240bit.py`](models/mnist_240bit.py). The seeds were found by simulated annealing on MNIST training images.
 
 ## Run it
 

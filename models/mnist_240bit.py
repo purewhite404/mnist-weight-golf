@@ -17,7 +17,7 @@ def weights_from_seed(seed):
 
 W = np.array([weights_from_seed(s) for s in SEEDS])  # 24 x 10
 
-def soroeru(X):
+def normalize(X):
     """重心を中央に寄せ、傾きを直し、縦横の広がりをそろえる(1.25倍まで)"""
     r, c = np.mgrid[:28, :28].astype(float)
     s = X.sum() + 1e-9
@@ -39,7 +39,7 @@ def blur(X):
     return X
 
 def classify(X):
-    X = np.maximum(blur(soroeru(np.asarray(X, float))), 0) ** 0.7
+    X = np.maximum(blur(normalize(np.asarray(X, float))), 0) ** 0.7
     gy, gx = np.gradient(X)
     z = (gx + 1j * gy) ** 2                      # 角度を2倍にする
     waves = np.stack([np.fft.irfftn(z.real), np.fft.irfftn(z.imag)], -1)
