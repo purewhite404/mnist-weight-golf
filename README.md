@@ -2,20 +2,22 @@
 
 English | [日本語](README.ja.md)
 
-An MNIST digit classifier with only **240 bits of learned weights**.
+An MNIST digit classifier with only **208 bits of learned weights**.
 
 | Measured on | Accuracy |
 |---|---|
-| MNIST test set, for comparison with other entries | **96.13%** |
-| 30,000 images never scored during development | **95.44%** |
+| MNIST test set (10,000), for comparison with other entries | **95.36%** |
+| 50,000 QMNIST images that are not in MNIST | **95.06%** |
 
-The second number is the better guide to accuracy on new images. Test scores were checked while choosing the features, so the first may be slightly optimistic. The 30,000 images come from the MNIST training set. They were not used to search for or select the seeds, and were scored once, after the classifier was fixed. They were used as training data in some early feature experiments and in setting two size constants, so they are not completely untouched.
+The second number is the better guide to accuracy on new images, which is probably right around 95%. Neither set was used to choose the seeds, and both were scored after the seeds were fixed. Scores on both had been checked while choosing features for earlier versions.
 
-## What the 240 bits are
+## What the 208 bits are
 
-The classifier multiplies 24 features by 240 weights. The weights are not stored: each feature has one 10-bit seed that generates its 10 weights, one per digit.
+The classifier multiplies 24 features by 240 weights. The weights are not stored: each feature has one seed that generates its 10 weights, one per digit.
 
-**24 seeds × 10 bits = 240 bits**
+**16 seeds × 9 bits + 8 seeds × 8 bits = 208 bits**
+
+The 8 features with the finest vertical waves get the 8-bit seeds.
 
 Only the seeds are counted. The code and hand-chosen settings are not, so this is a different measure from byte golf, where the whole program counts.
 
@@ -24,10 +26,10 @@ Only the seeds are counted. The code and hand-chosen settings are not, so this i
 1. **Normalize:** center the digit, remove its slant, and adjust its height and width.
 2. **Smooth:** blur lightly and raise pixel values to the power 0.7.
 3. **Find stroke directions:** square the complex gradient, so the two edges of a stroke reinforce each other.
-4. **Keep coarse patterns:** take a Fourier transform and keep 24 low-frequency values.
+4. **Keep coarse patterns:** multiply by slow waves and sum, giving 24 values. The base wavelengths are 26 pixels vertically and 50 horizontally.
 5. **Classify:** generate the weights from the seeds and pick the digit with the highest score.
 
-The whole classifier is in [`models/mnist_240bit.py`](models/mnist_240bit.py). [`models/mnist_240bit_golf.py`](models/mnist_240bit_golf.py) is a 530-byte version that needs only NumPy. It reads the image from `X` and leaves the digit in `p`.
+The whole classifier is in [`models/mnist_208bit.py`](models/mnist_208bit.py).
 
 ## Run it
 
@@ -38,13 +40,13 @@ pip install numpy scipy
 python evaluate.py t10k-images-idx3-ubyte.gz t10k-labels-idx1-ubyte.gz
 ```
 
-To search for new seeds, use the training files. This needs a C compiler and takes about three minutes:
+To search for new seeds, use the training files. This needs a C compiler and takes about five minutes on two cores:
 
 ```bash
 python search/search_seeds.py train-images-idx3-ubyte.gz train-labels-idx1-ubyte.gz
 ```
 
-The search uses simulated annealing on 15,000 training images and validates on another 10,000. Results vary from run to run.
+The search first collects candidates on 15,000 training images, then lowers a smoothed error rate on 50,000. The other 10,000 are only for checking. Results vary, and one run may not match the published seeds: the one run I tried reached 94.70% on the checking images, against 94.90% for the published seeds.
 
 ## What this builds on
 
@@ -53,15 +55,16 @@ The search uses simulated annealing on 15,000 training images and validates on a
 | [Miles Cranmer's 154-byte classifier](https://x.com/MilesCranmer/status/2137236204248764563), the starting point | Low-frequency Fourier features of image gradients, with a linear classifier; generating weights from short codes by integer overflow |
 | The Jelly entries [mnist-jelly-golf](https://github.com/bookworm1000-cyber/mnist-jelly-golf) and [mnist-golf](https://github.com/morshalevz/mnist-golf), which the first one follows | Blurring, compressing pixel values, squaring the complex gradient, and using a fixed set of low frequencies |
 
-The first target was the 302 bits of [mnist-78](https://github.com/AngadBasandrai/mnist-78). Slant removal is a common MNIST preprocessing step. The main choices made here were one 10-bit seed per feature, which 24 low-frequency values to keep, and the height and width adjustment.
+The first target was the 302 bits of [mnist-78](https://github.com/AngadBasandrai/mnist-78). Slant removal is a common MNIST preprocessing step. The main choices made here were one 8- to 10-bit seed per feature, which 24 waves to use, the height and width adjustment, and the seed search.
 
 ## Other entries
 
-Scores are as reported by their authors on December 31, 2026. I have not rerun them, and the list may be incomplete.
+Scores for other entries are as reported by their authors on December 31, 2026. I have not rerun them, and the list may be incomplete.
 
 | Entry | Method | Learned bits | MNIST test |
 |---|---|---|---|
-| **This repository** | Learned weights | **240** | **96.13%** |
+| **This repository** | Learned weights | **208** | **95.36%** |
+| Earlier version of this repository | Learned weights | 240 | 96.13% |
 | [Ring46](https://github.com/paperpaper886/mnist-byte-golf-bench/issues/26) | Learned weights | 260 | 95.74% |
 | [mnist-78](https://github.com/AngadBasandrai/mnist-78) | Learned weights | 302 | 95.08% |
 | [StrokeSum](https://github.com/paperpaper886/mnist-byte-golf-bench/issues/27) | One pen stroke per digit | 112 | 95.36% |
@@ -71,6 +74,6 @@ The pen-stroke method needs fewer learned bits. More entries are on the [MNIST b
 
 ## More
 
-[`HISTORY.ja.md`](HISTORY.ja.md) is the full experiment log in Japanese, including what did not work. `models/` also has the earlier versions.
+[`HISTORY.ja.md`](HISTORY.ja.md) is the full experiment log in Japanese, including what did not work. `models/` also has the earlier versions, including [`mnist_240bit_golf.py`](models/mnist_240bit_golf.py), the 240-bit classifier in 530 bytes of NumPy.
 
 Developed with Claude. Released under the [MIT License](LICENSE).

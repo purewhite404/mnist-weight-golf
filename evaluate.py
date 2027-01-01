@@ -8,7 +8,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "models"))
-name = (sys.argv[3] if len(sys.argv) > 3 else "mnist_240bit").removesuffix(".py")
+name = (sys.argv[3] if len(sys.argv) > 3 else "mnist_208bit").removesuffix(".py")
 if name.endswith("_golf"):  # a script that reads X and sets p
     with open(importlib.util.find_spec(name).origin, encoding="utf-8") as f:
         code = compile(f.read(), name, "exec")
