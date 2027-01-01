@@ -2,22 +2,22 @@
 
 English | [日本語](README.ja.md)
 
-An MNIST digit classifier with only **208 bits of learned weights**.
+An MNIST digit classifier with only **200 bits of learned weights**.
 
 | Measured on | Accuracy |
 |---|---|
-| MNIST test set (10,000), for comparison with other entries | **95.36%** |
-| 50,000 QMNIST images that are not in MNIST | **95.06%** |
+| MNIST test set (10,000), for comparison with other entries | **95.50%** |
+| 50,000 QMNIST images that are not in MNIST | **95.00%** |
 
 The second number is the better guide to accuracy on new images, which is probably right around 95%. Neither set was used to choose the seeds, and both were scored after the seeds were fixed. Scores on both had been checked while choosing features for earlier versions.
 
-## What the 208 bits are
+## What the 200 bits are
 
 The classifier multiplies 24 features by 240 weights. The weights are not stored: each feature has one seed that generates its 10 weights, one per digit.
 
-**16 seeds × 9 bits + 8 seeds × 8 bits = 208 bits**
+**8 seeds × 9 bits + 16 seeds × 8 bits = 200 bits**
 
-The 8 features with the finest vertical waves get the 8-bit seeds.
+The 9-bit seeds go to the 8 features whose waves make one vertical cycle.
 
 Only the seeds are counted. The code and hand-chosen settings are not, so this is a different measure from byte golf, where the whole program counts.
 
@@ -25,11 +25,11 @@ Only the seeds are counted. The code and hand-chosen settings are not, so this i
 
 1. **Normalize:** center the digit, remove its slant, and adjust its height and width.
 2. **Smooth:** blur lightly and raise pixel values to the power 0.7.
-3. **Find stroke directions:** square the complex gradient, so the two edges of a stroke reinforce each other.
+3. **Find stroke directions:** square the complex gradient but keep its original magnitude, so the two edges of a stroke reinforce each other.
 4. **Keep coarse patterns:** multiply by slow waves and sum, giving 24 values. The base wavelengths are 26 pixels vertically and 50 horizontally.
 5. **Classify:** generate the weights from the seeds and pick the digit with the highest score.
 
-The whole classifier is in [`models/mnist_208bit.py`](models/mnist_208bit.py).
+The whole classifier is in [`models/mnist_200bit.py`](models/mnist_200bit.py).
 
 ## Run it
 
@@ -40,13 +40,13 @@ pip install numpy scipy
 python evaluate.py t10k-images-idx3-ubyte.gz t10k-labels-idx1-ubyte.gz
 ```
 
-To search for new seeds, use the training files. This needs a C compiler and takes about five minutes on two cores:
+To search for new seeds, use the training files. This needs a C compiler and takes about six minutes on two cores:
 
 ```bash
 python search/search_seeds.py train-images-idx3-ubyte.gz train-labels-idx1-ubyte.gz
 ```
 
-The search first collects candidates on 15,000 training images, then lowers a smoothed error rate on 50,000. The other 10,000 are only for checking. Results vary, and one run may not match the published seeds: the one run I tried reached 94.70% on the checking images, against 94.90% for the published seeds.
+The search first collects candidates on 15,000 training images, then lowers a smoothed error rate on 50,000, and finally picks the set that gets the most of those 50,000 right. The other 10,000 are only for checking. Results can vary: of two runs of this script, one found the published seeds and the other did not.
 
 ## What this builds on
 
@@ -63,7 +63,8 @@ Scores for other entries are as reported by their authors on December 31, 2026. 
 
 | Entry | Method | Learned bits | MNIST test |
 |---|---|---|---|
-| **This repository** | Learned weights | **208** | **95.36%** |
+| **This repository** | Learned weights | **200** | **95.50%** |
+| Earlier version of this repository | Learned weights | 208 | 95.36% |
 | Earlier version of this repository | Learned weights | 240 | 96.13% |
 | [Ring46](https://github.com/paperpaper886/mnist-byte-golf-bench/issues/26) | Learned weights | 260 | 95.74% |
 | [mnist-78](https://github.com/AngadBasandrai/mnist-78) | Learned weights | 302 | 95.08% |

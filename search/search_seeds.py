@@ -1,9 +1,10 @@
-"""Search for the 24 seeds (208 bits) of models/mnist_208bit.py.
+"""Search for the 24 seeds (200 bits) of models/mnist_200bit.py.
 
-Usage: python search/search_seeds.py TRAIN_IMAGES.gz TRAIN_LABELS.gz [--seconds 200] [--starts 400] [--seed 21]
+Usage: python search/search_seeds.py TRAIN_IMAGES.gz TRAIN_LABELS.gz [--seconds 200] [--seed 101]
 
 1. 学習画像15,000枚の損失 -log p(正解) を下げる。温度の違う12個の探索を同時に走らせ、ときどき入れ替える(交換モンテカルロ法)。
-2. そこで通った組から始めて、学習画像50,000枚の「なめらかにした間違い率」1 - p(正解) を下げる。一番小さい組を選ぶ。
+2. そこで通った組から始めて、学習画像50,000枚の「なめらかにした間違い率」1 - p(正解) を下げる。
+3. 2の値が小さい20組ずつの中から、50,000枚で正解した枚数が一番多い組を選ぶ。
 残りの学習画像10,000枚は確認だけに使う。テスト画像は使わない。
 1は時間で打ち切るので、同じ --seed でも結果は変わりうる。Cコンパイラ(cc)が必要。Windowsでは動かない。
 """
@@ -22,21 +23,25 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "models"))
-from mnist_208bit import SEED_BITS, features, weights_from_seed
+from mnist_200bit import SEED_BITS, features, weights_from_seed
 
 B = 512          # mcmc.c が一度に計算する画像の数
 SHARPNESS = 9.0  # 2で確率を計算するとき、点数に掛ける倍率
 LIMIT = (2 ** np.array(SEED_BITS)).astype(np.int32)
 TABLE = np.array([weights_from_seed(s) for s in range(LIMIT.max())])
 TABLE -= TABLE.mean(1, keepdims=True)  # 数字に共通の値は、答えに影響しないので引いておく
+TABLE = TABLE.astype(np.float32)
 
 
 def load_mcmc():
     """mcmc.c をコンパイルして読み込む"""
     with tempfile.TemporaryDirectory() as d:
         so = os.path.join(d, "mcmc.so")
-        subprocess.run(["cc", "-O3", "-march=native", "-ffast-math", "-shared", "-fPIC",
-                        os.path.join(HERE, "mcmc.c"), "-o", so, "-lm"], check=True)
+        command = ["cc", "-O3", "-march=native", "-ffast-math", "-shared", "-fPIC",
+                   os.path.join(HERE, "mcmc.c"), "-o", so, "-lm"]
+        # AVX-512 があるCPUで速くなる設定。使えないコンパイラなら外す
+        if subprocess.run(command + ["-mprefer-vector-width=512"], stderr=subprocess.DEVNULL).returncode:
+            subprocess.run(command, check=True)
         mcmc = ctypes.CDLL(so).mcmc
     f = np.ctypeslib.ndpointer(np.float32, flags="C")
     i = np.ctypeslib.ndpointer(np.int32, flags="C")
@@ -125,14 +130,24 @@ def refine(a):
     return best
 
 
+def smoothed_error(pick):
+    """2で下げる値を、学習画像50,000枚で計算する"""
+    z = SHARPNESS * (F[:50000] @ TABLE[list(pick)])
+    e = np.exp(z - z.max(1, keepdims=True))
+    return float(1 - (e[np.arange(50000), y[:50000]] / e.sum(1)).mean())
+
+
+def correct(pick, part):
+    return int(((F[part] @ TABLE[list(pick)]).argmax(1) == y[part]).sum())
+
+
 def main():
-    global coarse, fine
+    global coarse, fine, F, y
     ap = argparse.ArgumentParser()
     ap.add_argument("images")
     ap.add_argument("labels")
     ap.add_argument("--seconds", type=float, default=200)
-    ap.add_argument("--starts", type=int, default=400)
-    ap.add_argument("--seed", type=int, default=21)
+    ap.add_argument("--seed", type=int, default=101)
     a = ap.parse_args()
     with gzip.open(a.images) as f:
         X = np.frombuffer(f.read(), np.uint8, offset=16).reshape(-1, 28, 28)
@@ -146,21 +161,21 @@ def main():
     F, y = F / F[:15000].std(), y[order]
     mcmc = load_mcmc()
     coarse, fine = Problem(mcmc, F[:15000], y[:15000], 0), Problem(mcmc, F[:50000], y[:50000], 1)
+    candidates = []
     with fork.Pool(cores) as pool:
-        found = {}
-        for r in pool.imap(explore, [(a.seed + k, a.seconds) for k in range(cores)], chunksize=1):
-            print(f"1: {len(r)} seed sets, best loss {min(r.values(), default=np.nan):.4f}", flush=True)
-            found.update(r)
-        if not found:
-            sys.exit("no seed set reached a loss of 0.2; increase --seconds")
-        picks = sorted(found, key=found.get)
-        half = a.starts // 2  # 半分は損失の小さい順、残りは無作為に選ぶ
-        rest = np.random.default_rng(0).permutation(len(picks[half:]))[:a.starts - half]
-        starts = picks[:half] + [picks[half + k] for k in rest]
-        loss, seeds = min(pool.imap_unordered(refine, enumerate(starts), chunksize=4))
-    accuracy = 100 * ((F[50000:] @ TABLE[seeds]).argmax(1) == y[50000:]).mean()
-    print("SEEDS =", seeds)
-    print(f"2: smoothed error {loss:.5f}, validation accuracy {accuracy:.2f}%")
+        for found in pool.imap(explore, [(a.seed + k, a.seconds) for k in range(cores)], chunksize=1):
+            picks = sorted(found, key=found.get)
+            print(f"1: {len(picks)} seed sets, best loss {found[picks[0]] if picks else np.nan:.4f}", flush=True)
+            # 1の損失が小さい100組と、2の値が小さい200組から始める
+            starts = picks[:100] + sorted(picks[:3000], key=smoothed_error)[:200]
+            refined = pool.map(refine, enumerate(dict.fromkeys(starts)), chunksize=4)
+            candidates += sorted({(loss, tuple(seeds)) for loss, seeds in refined})[:20]
+    if not candidates:
+        sys.exit("no seed set reached a loss of 0.2; increase --seconds")
+    loss, seeds = min(candidates, key=lambda t: (-correct(t[1], slice(50000)), t[0]))
+    print("SEEDS =", list(seeds))
+    print(f"2: smoothed error {loss:.5f}, training accuracy {correct(seeds, slice(50000)) / 500:.2f}%, "
+          f"validation accuracy {correct(seeds, slice(50000, None)) / 100:.2f}%")
 
 
 if __name__ == "__main__":
