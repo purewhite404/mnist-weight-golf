@@ -1,4 +1,4 @@
-"""Search for the 24 seeds (200 bits) of models/mnist_200bit.py.
+"""Search for the 24 seeds (192 bits) of models/mnist_192bit.py.
 
 Usage: python search/search_seeds.py TRAIN_IMAGES.gz TRAIN_LABELS.gz [--seconds 200] [--seed 101]
 
@@ -23,10 +23,10 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "models"))
-from mnist_200bit import SEED_BITS, features, weights_from_seed
+from mnist_192bit import SEED_BITS, features, weights_from_seed
 
 B = 512          # mcmc.c が一度に計算する画像の数
-SHARPNESS = 9.0  # 2で確率を計算するとき、点数に掛ける倍率
+SHARPNESS = 2.1  # 2で確率を計算するとき、点数に掛ける倍率。1で一番良かった倍率の何倍にするか
 LIMIT = (2 ** np.array(SEED_BITS)).astype(np.int32)
 TABLE = np.array([weights_from_seed(s) for s in range(LIMIT.max())])
 TABLE -= TABLE.mean(1, keepdims=True)  # 数字に共通の値は、答えに影響しないので引いておく
@@ -122,17 +122,27 @@ def explore(a):
 
 def refine(a):
     """2: 温度を下げながら、なめらかにした間違い率を下げる"""
-    seed, pick = a
-    w, best = Walker(fine, pick, SHARPNESS, seed), (9., None)
+    seed, pick, scale = a
+    w, best = Walker(fine, pick, scale, seed), (9., None)
     for T in np.geomspace(6e-4, 1e-4, 12):
         if w.run(T, 333) < best[0]:
             best = w.loss, w.pick.tolist()
     return best
 
 
-def smoothed_error(pick):
+def best_scale(pick):
+    """学習画像15,000枚で、損失 -log p(正解) が一番小さくなる倍率"""
+    z, row, losses = F[:15000] @ TABLE[list(pick)], np.arange(15000), []
+    for scale in np.arange(1.5, 10, .1):
+        t = scale * z
+        t -= t.max(1, keepdims=True)
+        losses.append((float((np.log(np.exp(t).sum(1)) - t[row, y[:15000]]).mean()), float(scale)))
+    return min(losses)[1]
+
+
+def smoothed_error(pick, scale):
     """2で下げる値を、学習画像50,000枚で計算する"""
-    z = SHARPNESS * (F[:50000] @ TABLE[list(pick)])
+    z = scale * (F[:50000] @ TABLE[list(pick)])
     e = np.exp(z - z.max(1, keepdims=True))
     return float(1 - (e[np.arange(50000), y[:50000]] / e.sum(1)).mean())
 
@@ -167,8 +177,11 @@ def main():
             picks = sorted(found, key=found.get)
             print(f"1: {len(picks)} seed sets, best loss {found[picks[0]] if picks else np.nan:.4f}", flush=True)
             # 1の損失が小さい100組と、2の値が小さい200組から始める
-            starts = picks[:100] + sorted(picks[:3000], key=smoothed_error)[:200]
-            refined = pool.map(refine, enumerate(dict.fromkeys(starts)), chunksize=4)
+            if not picks:
+                continue
+            scale = SHARPNESS * best_scale(picks[0])
+            starts = picks[:100] + sorted(picks[:3000], key=lambda p: smoothed_error(p, scale))[:200]
+            refined = pool.map(refine, [(k, p, scale) for k, p in enumerate(dict.fromkeys(starts))], chunksize=4)
             candidates += sorted({(loss, tuple(seeds)) for loss, seeds in refined})[:20]
     if not candidates:
         sys.exit("no seed set reached a loss of 0.2; increase --seconds")
